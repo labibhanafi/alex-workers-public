@@ -7,7 +7,7 @@ C="$C0"
 for STAGE in 0 1 2 3; do
   ATTEMPT=0
   while : ; do
-    START=$(( (PART * 1000003 + STAGE * 7919 + ATTEMPT * 104729) % 2000000000 ))
+    START=$(( PART * 1099511627776 + ATTEMPT * 30000000000 ))
     OUT=$(./grind "$C" "$SLOT" "$THRESH" "$START" "$TRIES" 4)
     echo "stage $STAGE attempt $ATTEMPT: $OUT"
     if echo "$OUT" | grep -q "^FOUND"; then
