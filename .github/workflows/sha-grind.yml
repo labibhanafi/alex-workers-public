@@ -16,6 +16,8 @@ jobs:
       - name: deps
         run: sudo apt-get update -qq && sudo apt-get install -y -qq libssl-dev >/dev/null 2>&1; gcc --version | head -1
       - name: build
+        working-directory: tid73-grind
         run: gcc -O3 -march=native -o grind grind.c -lcrypto -lpthread 2>/dev/null || gcc -O3 -o grind grind.c -lcrypto -lpthread
       - name: run
+        working-directory: tid73-grind
         run: bash run_job.sh "${{ inputs.c0 }}" "${{ inputs.slot }}" "${{ inputs.threshold }}" "${{ inputs.tries }}" "${{ inputs.partition }}"
