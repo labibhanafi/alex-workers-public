@@ -1,0 +1,21 @@
+name: sha-grind
+on:
+  workflow_dispatch:
+    inputs:
+      c0: { description: "challenge hex", required: true }
+      slot: { description: "slot", required: true }
+      threshold: { description: "threshold u64", required: true }
+      tries: { description: "tries per stage attempt", required: false, default: "400000000" }
+      partition: { description: "partition id", required: false, default: "1" }
+jobs:
+  grind:
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
+    steps:
+      - uses: actions/checkout@v4
+      - name: deps
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq libssl-dev >/dev/null 2>&1; gcc --version | head -1
+      - name: build
+        run: gcc -O3 -march=native -o grind grind.c -lcrypto -lpthread 2>/dev/null || gcc -O3 -o grind grind.c -lcrypto -lpthread
+      - name: run
+        run: bash run_job.sh "${{ inputs.c0 }}" "${{ inputs.slot }}" "${{ inputs.threshold }}" "${{ inputs.tries }}" "${{ inputs.partition }}"
