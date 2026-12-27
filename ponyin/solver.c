@@ -15,7 +15,7 @@ static inline uint64_t fnv(const char*k,int n){uint64_t h=0xcbf29ce484222325ULL;
 static int score_key(uint64_t state,char*out){
   uint64_t a=state;int sc=0;
   for(int i=0;i<31;i++){uint64_t r8=a+GOLD;r8=(r8^(r8>>30))*M1;r8=(r8^(r8>>27))*M2;r8^=r8>>31;a+=GOLD;uint8_t c=BUF[i]^(uint8_t)r8;out[i]=c;
-    if(c>=32&&c<127)sc++; if((c>='a'&&c<='z')||c==' '||c=='_')sc++;}
+    if(c>=32&&c<127)sc+=2; if((c>='a'&&c<='z')||c==' '||c=='_')sc++;}
   out[31]=0;return sc;}
 // batch of B keys interleaved
 typedef struct{uint64_t*mem;uint64_t state;char key[64];int klen;} Lane;
