@@ -22,5 +22,5 @@ jobs:
           CHUNK=$(( (TOTAL + JOBS - 1) / JOBS )); START=$(( S * CHUNK + 1 )); END=$(( START + CHUNK - 1 ))
           sed -n "${START},${END}p" ${{ inputs.file }} > shard.txt
           echo "shard $S lines $START-$END"
-          ./solver words shard.txt 4 16 38 | tee out.txt
+          ./solver words shard.txt 4 16 50 | tee out.txt
           grep HIT out.txt || true
