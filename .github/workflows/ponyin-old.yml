@@ -1,0 +1,29 @@
+name: ponyin-old
+on:
+  workflow_dispatch:
+    inputs:
+      charset: {required: true, default: "0123456789"}
+      klen: {required: true, default: "6"}
+      total: {required: true, default: "1000000"}
+      jobs: {required: true, default: "20"}
+      offset: {required: false, default: "0"}
+jobs:
+  grind:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39]
+    steps:
+      - uses: actions/checkout@v4
+      - name: shard range old
+        run: |
+          if [ ${{ matrix.shard }} -ge ${{ inputs.jobs }} ]; then echo skip; exit 0; fi
+          gcc -O3 -march=native -o solver-old ponyin/solver-old.c -lpthread
+          TOTAL=${{ inputs.total }}; JOBS=${{ inputs.jobs }}; S=${{ matrix.shard }}
+          CHUNK=$(( (TOTAL + JOBS - 1) / JOBS )); START=$(( ${{ inputs.offset }} + S * CHUNK )); END=$(( START + CHUNK ))
+          LIM=$(( ${{ inputs.offset }} + TOTAL )); if [ $END -gt $LIM ]; then END=$LIM; fi
+          echo "shard $S range $START-$END"
+          ./solver-old range "${{ inputs.charset }}" ${{ inputs.klen }} $START $END 4 75 | tee out.txt
+          grep -a HIT out.txt || true
