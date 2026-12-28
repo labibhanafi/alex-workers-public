@@ -35,7 +35,7 @@ jobs:
           /usr/bin/time -v ./solver range abcdefghijklmnopqrstuvwxyz 5 $START $END 4 16 50 > out-old.txt 2> time-old.txt
           cat out-old.txt
           grep -E "Maximum resident|Elapsed" time-old.txt || true
-          grep "^HIT" out-old.txt | sort > hits-old.txt || true
+          grep -a "^HIT" out-old.txt | sort > hits-old.txt || true
           echo "hits_old=$(wc -l < hits-old.txt)"; cat hits-old.txt
       - name: B solver2 combo B32
         shell: bash
@@ -47,7 +47,7 @@ jobs:
           /usr/bin/time -v ./solver2 range abcdefghijklmnopqrstuvwxyz 5 $START $END 4 32 50 > out-b32.txt 2> time-b32.txt
           cat out-b32.txt
           grep -E "Maximum resident|Elapsed" time-b32.txt || true
-          grep "^HIT" out-b32.txt | sort > hits-b32.txt || true
+          grep -a "^HIT" out-b32.txt | sort > hits-b32.txt || true
           echo "hits_b32=$(wc -l < hits-b32.txt)"; cat hits-b32.txt
       - name: B solver2 combo B48 if RAM enough
         shell: bash
@@ -62,14 +62,14 @@ jobs:
           /usr/bin/time -v ./solver2 range abcdefghijklmnopqrstuvwxyz 5 $START $END 4 48 50 > out-b48.txt 2> time-b48.txt
           cat out-b48.txt
           grep -E "Maximum resident|Elapsed" time-b48.txt || true
-          grep "^HIT" out-b48.txt | sort > hits-b48.txt || true
+          grep -a "^HIT" out-b48.txt | sort > hits-b48.txt || true
           echo "hits_b48=$(wc -l < hits-b48.txt)"; cat hits-b48.txt
       - name: summary + HIT equivalence
         shell: bash
         run: |
           echo "=== AB_SUMMARY ==="
           for f in out-old.txt out-b32.txt out-b48.txt; do
-            if [ -f "$f" ]; then echo "$f $(grep '^DONE' $f)"; else echo "$f MISSING_OR_SKIPPED"; fi
+            if [ -f "$f" ]; then echo "$f $(grep -a '^DONE' $f)"; else echo "$f MISSING_OR_SKIPPED"; fi
           done
           for f in time-old.txt time-b32.txt time-b48.txt; do
             if [ -f "$f" ]; then echo "$f $(grep 'Maximum resident' $f)"; fi
