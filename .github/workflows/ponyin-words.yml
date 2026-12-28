@@ -17,10 +17,10 @@ jobs:
       - name: shard words
         run: |
           if [ ${{ matrix.shard }} -ge ${{ inputs.jobs }} ]; then echo skip; exit 0; fi
-          gcc -O3 -march=native -o solver ponyin/solver.c -lpthread
+          gcc -O3 -march=native -o solver ponyin/solver2.c -lpthread
           TOTAL=$(wc -l < ${{ inputs.file }}); JOBS=${{ inputs.jobs }}; S=${{ matrix.shard }}
           CHUNK=$(( (TOTAL + JOBS - 1) / JOBS )); START=$(( S * CHUNK + 1 )); END=$(( START + CHUNK - 1 ))
           sed -n "${START},${END}p" ${{ inputs.file }} > shard.txt
           echo "shard $S lines $START-$END"
-          ./solver words shard.txt 4 16 50 | tee out.txt
-          grep HIT out.txt || true
+          ./solver words shard.txt 4 32 50 | tee out.txt
+          grep -a HIT out.txt || true
