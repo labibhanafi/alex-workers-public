@@ -1,0 +1,85 @@
+name: ponyin-ab
+on:
+  workflow_dispatch:
+    inputs:
+      start: {required: true, default: "200000"}
+      total: {required: true, default: "19968"}
+jobs:
+  ab:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+      - name: info + compile + one-key equivalence
+        shell: bash
+        run: |
+          set -euo pipefail
+          echo "nproc=$(nproc)"
+          grep -m1 "model name" /proc/cpuinfo || true
+          free -m
+          grep -E "MemTotal|MemAvailable" /proc/meminfo
+          cat /sys/kernel/mm/transparent_hugepage/enabled || true
+          gcc -O3 -march=native -o solver ponyin/solver.c -lpthread
+          gcc -O3 -march=native -o solver2 ponyin/solver2.c -lpthread
+          sha256sum ponyin/solver.c ponyin/solver2.c
+          ./solver one testkey0_0 | sed 's/ time=.*//' | tee one-old.txt
+          ./solver2 one testkey0_0 | sed 's/ time=.*//' | tee one-new.txt
+          if diff one-old.txt one-new.txt; then echo "ONE_MATCH yes"; else echo "ONE_MATCH no"; exit 1; fi
+      - name: A old solver B16
+        shell: bash
+        run: |
+          set -euo pipefail
+          START=${{ inputs.start }}; TOTAL=${{ inputs.total }}; END=$((START + TOTAL))
+          echo "AB variant=old-B16 range=$START-$END threads=4"
+          ./solver range abcdefghijklmnopqrstuvwxyz 5 0 96 4 16 50
+          /usr/bin/time -v ./solver range abcdefghijklmnopqrstuvwxyz 5 $START $END 4 16 50 > out-old.txt 2> time-old.txt
+          cat out-old.txt
+          grep -E "Maximum resident|Elapsed" time-old.txt || true
+          grep "^HIT" out-old.txt | sort > hits-old.txt || true
+          echo "hits_old=$(wc -l < hits-old.txt)"; cat hits-old.txt
+      - name: B solver2 combo B32
+        shell: bash
+        run: |
+          set -euo pipefail
+          START=${{ inputs.start }}; TOTAL=${{ inputs.total }}; END=$((START + TOTAL))
+          echo "AB variant=solver2-B32 range=$START-$END threads=4"
+          ./solver2 range abcdefghijklmnopqrstuvwxyz 5 0 96 4 32 50
+          /usr/bin/time -v ./solver2 range abcdefghijklmnopqrstuvwxyz 5 $START $END 4 32 50 > out-b32.txt 2> time-b32.txt
+          cat out-b32.txt
+          grep -E "Maximum resident|Elapsed" time-b32.txt || true
+          grep "^HIT" out-b32.txt | sort > hits-b32.txt || true
+          echo "hits_b32=$(wc -l < hits-b32.txt)"; cat hits-b32.txt
+      - name: B solver2 combo B48 if RAM enough
+        shell: bash
+        run: |
+          set -euo pipefail
+          START=${{ inputs.start }}; TOTAL=${{ inputs.total }}; END=$((START + TOTAL))
+          AVAIL_KB=$(awk '/MemAvailable/{print $2}' /proc/meminfo)
+          echo "mem_available_kb=$AVAIL_KB need_kb=8388608"
+          if [ "$AVAIL_KB" -lt 8388608 ]; then echo "AB variant=solver2-B48 SKIPPED_RAM"; exit 0; fi
+          echo "AB variant=solver2-B48 range=$START-$END threads=4"
+          ./solver2 range abcdefghijklmnopqrstuvwxyz 5 0 96 4 48 50
+          /usr/bin/time -v ./solver2 range abcdefghijklmnopqrstuvwxyz 5 $START $END 4 48 50 > out-b48.txt 2> time-b48.txt
+          cat out-b48.txt
+          grep -E "Maximum resident|Elapsed" time-b48.txt || true
+          grep "^HIT" out-b48.txt | sort > hits-b48.txt || true
+          echo "hits_b48=$(wc -l < hits-b48.txt)"; cat hits-b48.txt
+      - name: summary + HIT equivalence
+        shell: bash
+        run: |
+          echo "=== AB_SUMMARY ==="
+          for f in out-old.txt out-b32.txt out-b48.txt; do
+            if [ -f "$f" ]; then echo "$f $(grep '^DONE' $f)"; else echo "$f MISSING_OR_SKIPPED"; fi
+          done
+          for f in time-old.txt time-b32.txt time-b48.txt; do
+            if [ -f "$f" ]; then echo "$f $(grep 'Maximum resident' $f)"; fi
+          done
+          sha256sum hits-*.txt || true
+          FAIL=0
+          if diff hits-old.txt hits-b32.txt; then echo "HIT_MATCH old_vs_b32 yes"; else echo "HIT_MATCH old_vs_b32 NO"; FAIL=1; fi
+          if [ -f hits-b48.txt ]; then
+            if diff hits-old.txt hits-b48.txt; then echo "HIT_MATCH old_vs_b48 yes"; else echo "HIT_MATCH old_vs_b48 NO"; FAIL=1; fi
+          else
+            echo "HIT_MATCH old_vs_b48 skipped"
+          fi
+          exit $FAIL
