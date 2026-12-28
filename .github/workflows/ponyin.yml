@@ -20,10 +20,10 @@ jobs:
       - name: shard range
         run: |
           if [ ${{ matrix.shard }} -ge ${{ inputs.jobs }} ]; then echo skip; exit 0; fi
-          gcc -O3 -march=native -o solver ponyin/solver.c -lpthread
+          gcc -O3 -march=native -o solver ponyin/solver2.c -lpthread
           TOTAL=${{ inputs.total }}; JOBS=${{ inputs.jobs }}; S=${{ matrix.shard }}
           CHUNK=$(( (TOTAL + JOBS - 1) / JOBS )); START=$(( ${{ inputs.offset }} + S * CHUNK )); END=$(( START + CHUNK ))
           LIM=$(( ${{ inputs.offset }} + TOTAL )); if [ $END -gt $LIM ]; then END=$LIM; fi
           echo "shard $S range $START-$END"
-          ./solver range "${{ inputs.charset }}" ${{ inputs.klen }} $START $END 4 16 50 | tee out.txt
-          grep HIT out.txt || true
+          ./solver range "${{ inputs.charset }}" ${{ inputs.klen }} $START $END 4 32 50 | tee out.txt
+          grep -a HIT out.txt || true
